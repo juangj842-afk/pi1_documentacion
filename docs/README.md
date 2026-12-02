@@ -50,3 +50,41 @@ https://github.com/docker/awesome-compose
 
 Documentación en desarrollo, pendiente de
 validación completa de la infraestructura.
+
+## 7. Guía de documentación según el perfil
+
+La documentación está organizada para facilitar
+el acceso a la información según las necesidades
+de cada perfil profesional.
+
+| Perfil | Documentación recomendada |
+| --- | --- |
+| Administrador de sistemas | [Arquitectura](architecture.md) y [Despliegue](deployment.md) |
+| Desarrollador | [Arquitectura](architecture.md) y [Despliegue](deployment.md) |
+| Usuario final | [Manual de usuario](user_manual.md) |
+| Evaluador | Documentación completa |
+
+### Administrador de sistemas
+
+Debe consultar los requisitos previos,
+la configuración de los servicios, las redes,
+el almacenamiento y los procedimientos
+de verificación y mantenimiento.
+
+### Desarrollador
+
+Debe comprender la arquitectura del sistema,
+las dependencias y el flujo de comunicación
+entre los diferentes componentes.
+
+### Usuario final
+
+Puede utilizar el manual de usuario sin
+necesitar conocimientos de Docker, Linux
+o PostgreSQL.
+
+### Evaluador
+
+Puede consultar la documentación completa
+para comprobar el funcionamiento, la organización
+y la reproducibilidad del proyecto.
