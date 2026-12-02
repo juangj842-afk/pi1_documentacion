@@ -88,4 +88,32 @@ PostgreSQL conserva los datos de la base de datos.
 - Puerto de acceso web.
 - Dominio y proxy inverso, si están configurados.
 
+## 8. Flujo de comunicación
+
+El siguiente diagrama representa el flujo lógico
+de una petición de consulta de archivos realizada
+por un usuario de Nextcloud autenticado.
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant N as Nextcloud
+    participant P as PostgreSQL
+    participant V as Almacenamiento persistente
+
+    U->>N: Solicitud de archivos
+    N->>N: Comprobar sesión y permisos
+    N->>P: Consultar metadatos
+    P-->>N: Devolver información
+    N->>V: Consultar archivos
+    V-->>N: Información disponible
+    N-->>U: Mostrar archivos
+```
+
+Nextcloud actúa como intermediario entre el usuario,
+la base de datos y el almacenamiento persistente.
+
+El usuario no necesita acceder directamente
+a PostgreSQL ni al sistema de archivos del servidor.
+
 [Volver al inicio](README.md)
