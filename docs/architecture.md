@@ -31,19 +31,25 @@ las imágenes, las redes y los volúmenes.
 
 ```mermaid
 flowchart TD
-    U[Usuario] -->|HTTP o HTTPS| NC
+    U["Usuario - Windows 11"]
+    U -->|Tunel SSH| H["127.0.0.1:8082"]
 
     subgraph VPS["VPS sauron - Debian 13"]
+        H
+
         subgraph Docker["Docker Engine"]
-            subgraph Red["Red interna Docker"]
-                NC[Nextcloud]
-                DB[(PostgreSQL)]
-                NC -->|TCP 5432 por defecto| DB
+            subgraph Red["nextcloud_net - bridge"]
+                NC["nextcloud_app - Puerto 80"]
+                DB[("nextcloud_db - PostgreSQL 17")]
+
+                NC -->|TCP 5432| DB
             end
 
-            NC --> V1[(Datos Nextcloud)]
-            DB --> V2[(Datos PostgreSQL)]
+            NC --> V1[("nextcloud_data")]
+            DB --> V2[("postgres_data")]
         end
+
+        H --> NC
     end
 ```
 
@@ -79,14 +85,38 @@ PostgreSQL conserva los datos de la base de datos.
 - Copias de seguridad de los datos persistentes.
 - Actualización controlada de los servicios.
 
-## 7. Inventario técnico pendiente de validación
+## 7. Inventario técnico
 
-- Versiones exactas de las imágenes.
-- Nombres de los contenedores.
-- Nombres de las redes Docker.
-- Nombres y rutas de los volúmenes.
-- Puerto de acceso web.
-- Dominio y proxy inverso, si están configurados.
+| Parámetro | Configuración |
+| --- | --- |
+| Nombre del stack | nextcloud-postgresql |
+| Servicio PostgreSQL | db |
+| Servicio Nextcloud | nextcloud |
+| Contenedor PostgreSQL | nextcloud_db |
+| Contenedor Nextcloud | nextcloud_app |
+| Imagen PostgreSQL | postgres:17 |
+| Imagen Nextcloud | nextcloud:stable-apache |
+| Puerto publicado | 8082 |
+| Dirección de escucha | 127.0.0.1 |
+| Puerto interno Nextcloud | 80 |
+| Puerto interno PostgreSQL | 5432 |
+| Red Docker | nextcloud_net |
+| Tipo de red | bridge |
+| Volumen PostgreSQL | postgres_data |
+| Volumen Nextcloud | nextcloud_data |
+| Persistencia PostgreSQL | /var/lib/postgresql/data |
+| Persistencia Nextcloud | /var/www/html |
+| Política de reinicio | unless-stopped |
+| Acceso remoto | Túnel SSH |
+
+La base de datos no dispone de puertos publicados
+en el servidor anfitrión.
+
+Nextcloud espera a que PostgreSQL supere su
+healthcheck antes de iniciar el servicio.
+
+Las credenciales se gestionan mediante variables
+de entorno almacenadas fuera del repositorio.
 
 ## 8. Flujo de comunicación
 
