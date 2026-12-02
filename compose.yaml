@@ -1,0 +1,62 @@
+name: nextcloud-postgresql
+
+services:
+
+  # Base de datos PostgreSQL
+  db:
+    image: postgres:${POSTGRES_VERSION:-17}
+    container_name: nextcloud_db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${DB_NAME:-nextcloud}
+      POSTGRES_USER: ${DB_USER:-nextcloud}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - nextcloud_net
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Aplicación Nextcloud
+  nextcloud:
+    image: nextcloud:${NEXTCLOUD_VERSION:-stable-apache}
+    container_name: nextcloud_app
+    restart: unless-stopped
+
+    ports:
+      - "${NEXTCLOUD_BIND_IP:-127.0.0.1}:${NEXTCLOUD_PORT:-8082}:80"
+
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${DB_NAME:-nextcloud}
+      POSTGRES_USER: ${DB_USER:-nextcloud}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      NEXTCLOUD_ADMIN_USER: ${ADMIN_USER:-admin}
+      NEXTCLOUD_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD}
+      NEXTCLOUD_TRUSTED_DOMAINS: ${NEXTCLOUD_TRUSTED_DOMAINS:-localhost 127.0.0.1}
+
+    volumes:
+      - nextcloud_data:/var/www/html
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - nextcloud_net
+
+volumes:
+  postgres_data:
+  nextcloud_data:
+
+networks:
+  nextcloud_net:
+    driver: bridge
