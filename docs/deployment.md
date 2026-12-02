@@ -157,4 +157,70 @@ Incorporar el archivo Compose real saneado,
 las versiones exactas, las variables necesarias
 y las comprobaciones realizadas en el servidor.
 
+## 16. Verificaciones técnicas
+
+### Comprobar el servicio Docker
+
+```bash
+sudo systemctl is-active docker
+```
+
+Resultado esperado: active.
+
+### Validar la configuración Compose
+
+```bash
+docker compose config --quiet
+```
+
+Resultado esperado: ejecución sin errores.
+
+### Comprobar los contenedores
+
+```bash
+docker compose ps -a
+```
+
+Los servicios deben permanecer en ejecución.
+
+### Consultar las imágenes utilizadas
+
+```bash
+docker compose config --images
+```
+
+Permite identificar las imágenes definidas
+en el archivo Compose.
+
+### Consultar los registros
+
+```bash
+docker compose logs --tail=50
+```
+
+Permite identificar errores relacionados con
+la aplicación y la base de datos.
+
+### Comprobar el almacenamiento
+
+```bash
+df -h
+docker system df
+```
+
+Permite identificar el espacio disponible
+y el almacenamiento utilizado por Docker.
+
+### Criterio de aceptación
+
+El despliegue se considera operativo cuando
+Nextcloud es accesible, permite iniciar sesión
+y realizar operaciones con archivos, mientras
+PostgreSQL permanece disponible.
+
+### Estado de la validación
+
+Pendiente de incorporar los resultados reales
+obtenidos durante las pruebas en sauron.
+
 [Volver al inicio](README.md)
