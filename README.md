@@ -1,22 +1,26 @@
 # PI-1. Documentación y gestión del conocimiento
 
-## Descripción
+## Proyecto
 
-Repositorio destinado a la documentación técnica
-del proyecto del ciclo superior de ASIR.
+Despliegue de Nextcloud y PostgreSQL mediante
+Docker Compose sobre Debian 13.
 
-## Objetivo
+## Documentación técnica
 
-Aplicar la filosofía Docs as Code mediante GitHub,
-Markdown y GitBook.
+- [Presentación general](docs/README.md)
+- [Arquitectura](docs/architecture.md)
+- [Despliegue](docs/deployment.md)
+- [Manual de usuario](docs/user_manual.md)
 
-## Tecnologías
+## Portal de documentación
 
-- Git
-- GitHub
-- Markdown
-- GitBook
+https://jgonjimj.gitbook.io/documentacion
 
-## Estado del proyecto
+## Repositorio de referencia
 
-En desarrollo.
+https://github.com/docker/awesome-compose
+
+## Metodología
+
+La documentación sigue la filosofía Docs as Code,
+utilizando Markdown, GitHub, GitBook y Mermaid.
