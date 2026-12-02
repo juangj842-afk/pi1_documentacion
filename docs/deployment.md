@@ -1,226 +1,259 @@
 # Guía de despliegue
 
-## 1. Requisitos previos
+## 1. Objetivo
+
+Desplegar Nextcloud y PostgreSQL mediante Docker
+Compose utilizando los archivos disponibles en
+el repositorio GitHub del proyecto.
+
+## 2. Requisitos previos
 
 - Servidor Debian 13.
-- Acceso SSH al servidor.
-- Usuario con permisos de administración.
+- Acceso SSH.
+- Git instalado.
 - Docker Engine instalado.
 - Docker Compose instalado.
+- Usuario con permisos para gestionar Docker.
 - Conectividad a Internet.
 - Espacio de almacenamiento suficiente.
+- Puerto TCP 8082 disponible.
 
-## 2. Acceso al servidor
+Instalación de Docker:
 
-Desde el equipo cliente:
+https://docs.docker.com/engine/install/debian/
 
-```bash
-ssh USUARIO@IP_SERVIDOR
-```
-
-## 3. Comprobación de dependencias
+## 3. Comprobar las dependencias
 
 ```bash
+git --version
 docker --version
 docker compose version
 sudo systemctl is-active docker
 ```
 
-El servicio Docker debe encontrarse activo.
-
-Si Docker no está instalado, consultar:
-
-https://docs.docker.com/engine/install/debian/
-
-## 4. Preparación del directorio
+## 4. Clonar el repositorio
 
 ```bash
-mkdir -p ~/stacks/nextcloud-postgresql
-cd ~/stacks/nextcloud-postgresql
+mkdir -p ~/stacks
+cd ~/stacks
+git clone URL_REAL_DEL_REPOSITORIO
+cd pi1-documentacion
 ```
 
-## 5. Archivo Compose
+## 5. Configurar las variables de entorno
 
-El archivo compose.yaml debe definir los servicios
-Nextcloud y PostgreSQL, sus redes, variables de
-entorno y almacenamiento persistente.
+```bash
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
 
-Se utilizará una copia saneada de la configuración
-real del proyecto.
+Definir contraseñas seguras para DB_PASSWORD
+y ADMIN_PASSWORD.
 
-Consultar el ejemplo de referencia:
+| Variable | Finalidad | Valor predeterminado |
+| --- | --- | --- |
+| POSTGRES_VERSION | Imagen PostgreSQL | 17 |
+| NEXTCLOUD_VERSION | Imagen Nextcloud | stable-apache |
+| DB_NAME | Base de datos | nextcloud |
+| DB_USER | Usuario PostgreSQL | nextcloud |
+| DB_PASSWORD | Contraseña PostgreSQL | Obligatoria |
+| ADMIN_USER | Administrador Nextcloud | admin |
+| ADMIN_PASSWORD | Contraseña administrador | Obligatoria |
+| NEXTCLOUD_BIND_IP | Dirección de escucha | 127.0.0.1 |
+| NEXTCLOUD_PORT | Puerto publicado | 8082 |
+| NEXTCLOUD_TRUSTED_DOMAINS | Dominios permitidos | localhost 127.0.0.1 |
 
-https://github.com/docker/awesome-compose/tree/master/nextcloud-postgres
+Comprobar que Git ignora las credenciales:
 
-## 6. Variables de entorno
+```bash
+git check-ignore .env
+```
 
-Las credenciales deben almacenarse fuera del
-repositorio público.
+No publicar el archivo .env en GitHub.
 
-Las principales variables utilizadas habitualmente
-por PostgreSQL y Nextcloud son:
-
-| Variable | Finalidad |
-| --- | --- |
-| POSTGRES_DB | Nombre de la base de datos |
-| POSTGRES_USER | Usuario de la base de datos |
-| POSTGRES_PASSWORD | Contraseña de la base de datos |
-| POSTGRES_HOST | Servidor PostgreSQL para Nextcloud |
-
-La configuración concreta debe coincidir con
-el archivo Compose utilizado.
-
-## 7. Validación de la configuración
-
-Desde el directorio del stack:
+## 6. Validar Docker Compose
 
 ```bash
 docker compose config --quiet
+docker compose config --services
 ```
 
-Si no aparecen errores y el código de salida es 0,
-la configuración Compose es válida.
-
-## 8. Descarga de imágenes
+Comprobar la disponibilidad del puerto:
 
 ```bash
-docker compose pull
+sudo ss -ltnp 'sport = :8082'
 ```
 
-## 9. Despliegue de servicios
+## 7. Descargar las imágenes
+
+```bash
+docker compose pull --quiet
+```
+
+## 8. Desplegar los servicios
 
 ```bash
 docker compose up -d
+docker compose ps -a
 ```
 
-La opción -d permite ejecutar los servicios
-en segundo plano.
+PostgreSQL debe alcanzar el estado healthy antes
+del arranque de Nextcloud.
 
-## 10. Comprobación de contenedores
+## 9. Verificar PostgreSQL
+
+```bash
+docker compose exec db pg_isready -U nextcloud -d nextcloud
+```
+
+Resultado esperado: accepting connections.
+
+Si se han personalizado DB_USER y DB_NAME,
+utilizar los valores correspondientes.
+
+## 10. Verificar Nextcloud
+
+```bash
+docker compose exec -u www-data nextcloud php /var/www/html/occ status
+```
+
+Resultados esperados:
+
+- installed: true
+- maintenance: false
+- needsDbUpgrade: false
+
+## 11. Verificar el servidor web
+
+```bash
+curl -I http://127.0.0.1:8082
+```
+
+Resultado esperado: respuesta HTTP 200 o
+redirección válida 3xx.
+
+## 12. Acceso remoto mediante SSH
+
+Desde el equipo cliente Windows:
+
+```powershell
+ssh -N -L 8082:127.0.0.1:8082 USUARIO@IP_SERVIDOR
+```
+
+Acceder mediante el navegador a:
+
+http://localhost:8082
+
+Introducir las credenciales establecidas
+en las variables ADMIN_USER y ADMIN_PASSWORD.
+
+## 13. Verificar el almacenamiento persistente
+
+```bash
+docker volume ls --filter label=com.docker.compose.project=nextcloud-postgresql
+```
+
+El proyecto utiliza dos volúmenes persistentes:
+
+- postgres_data
+- nextcloud_data
+
+Para comprobar la persistencia en un entorno
+de pruebas, subir un archivo a Nextcloud y
+recrear los contenedores:
+
+```bash
+docker compose down
+docker compose up -d
+```
+
+Comprobar que el archivo continúa disponible.
+
+No utilizar docker compose down -v, ya que
+eliminaría también los volúmenes del proyecto.
+
+## 14. Verificar la red Docker
+
+```bash
+docker network inspect nextcloud-postgresql_nextcloud_net
+```
+
+Los dos contenedores deben estar conectados
+a la red interna nextcloud_net.
+
+## 15. Resolución de incidencias
+
+Consultar el estado de los servicios:
 
 ```bash
 docker compose ps -a
 ```
 
-Los servicios deben permanecer en ejecución.
-
-## 11. Consulta de registros
+Consultar los registros:
 
 ```bash
 docker compose logs --tail=50
 ```
 
-Permite detectar posibles errores de configuración,
-conectividad o inicialización.
-
-## 12. Acceso a Nextcloud
-
-Consultar el puerto publicado:
-
-```bash
-docker compose ps
-```
-
-Acceder mediante el navegador utilizando
-la dirección y el puerto configurados.
-
-Si el servicio está publicado mediante un proxy
-inverso HTTPS, utilizar el dominio correspondiente.
-
-## 13. Gestión del stack
-
-Detener temporalmente los servicios:
-
-```bash
-docker compose stop
-```
-
-Iniciar los servicios detenidos:
-
-```bash
-docker compose start
-```
-
-## 14. Precauciones
-
-No utilizar docker compose down -v sin comprobar
-previamente qué volúmenes serán eliminados.
-
-Realizar copias de seguridad antes de modificar
-las versiones de Nextcloud o PostgreSQL.
-
-No almacenar contraseñas reales en GitHub.
-
-## 15. Validación pendiente
-
-Incorporar el archivo Compose real saneado,
-las versiones exactas, las variables necesarias
-y las comprobaciones realizadas en el servidor.
-
-## 16. Verificaciones técnicas
-
-### Comprobar el servicio Docker
-
-```bash
-sudo systemctl is-active docker
-```
-
-Resultado esperado: active.
-
-### Validar la configuración Compose
-
-```bash
-docker compose config --quiet
-```
-
-Resultado esperado: ejecución sin errores.
-
-### Comprobar los contenedores
-
-```bash
-docker compose ps -a
-```
-
-Los servicios deben permanecer en ejecución.
-
-### Consultar las imágenes utilizadas
-
-```bash
-docker compose config --images
-```
-
-Permite identificar las imágenes definidas
-en el archivo Compose.
-
-### Consultar los registros
-
-```bash
-docker compose logs --tail=50
-```
-
-Permite identificar errores relacionados con
-la aplicación y la base de datos.
-
-### Comprobar el almacenamiento
+Consultar el almacenamiento disponible:
 
 ```bash
 df -h
 docker system df
 ```
 
-Permite identificar el espacio disponible
-y el almacenamiento utilizado por Docker.
+## 16. Gestión de los servicios
 
-### Criterio de aceptación
+Detener temporalmente los contenedores:
 
-El despliegue se considera operativo cuando
-Nextcloud es accesible, permite iniciar sesión
-y realizar operaciones con archivos, mientras
-PostgreSQL permanece disponible.
+```bash
+docker compose stop
+```
 
-### Estado de la validación
+Volver a iniciarlos:
 
-Pendiente de incorporar los resultados reales
-obtenidos durante las pruebas en sauron.
+```bash
+docker compose start
+```
+
+Eliminar los contenedores conservando
+los volúmenes:
+
+```bash
+docker compose down
+```
+
+## 17. Criterios de aceptación
+
+El despliegue se considera satisfactorio cuando:
+
+- PostgreSQL acepta conexiones.
+- Nextcloud se encuentra instalado.
+- Los contenedores permanecen en ejecución.
+- La interfaz web es accesible mediante SSH.
+- El usuario puede iniciar sesión.
+- Se pueden subir y descargar archivos.
+- Los datos persisten al recrear los contenedores.
+
+## 18. Limitaciones y precauciones
+
+Las etiquetas de las imágenes pueden recibir
+actualizaciones con el tiempo.
+
+Para conseguir una reproducibilidad estricta,
+se recomienda fijar las versiones exactas
+o los digests de las imágenes verificadas.
+
+Las credenciales de una instalación existente
+no se modifican simplemente cambiando el .env.
+
+Realizar copias de seguridad antes de efectuar
+actualizaciones o cambios en producción.
+
+## 19. Estado de validación
+
+Pendiente de registrar los resultados reales
+del despliegue en un entorno independiente.
 
 [Volver al inicio](README.md)
