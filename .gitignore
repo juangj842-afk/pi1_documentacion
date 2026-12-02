@@ -1,0 +1,19 @@
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Claves privadas
+*.key
+*.pem
+
+# Copias de seguridad
+backups/
+*.dump
+*.sql.gz
+
+# Registros
+*.log
+
+# Archivos temporales
+*.tmp
